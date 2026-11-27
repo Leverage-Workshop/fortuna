@@ -13,12 +13,3 @@ export async function checkGateway(): Promise<{ ok: true } | { ok: false; error:
     return { ok: false, error: err instanceof Error ? err.name : "UnknownError" };
   }
 }
-
-/** The configured Gateway model ID. No default is chosen yet (see docs/PRODUCT.md §4). */
-export function getModelId(): string {
-  const id = process.env.AI_MODEL_ID;
-  if (!id) {
-    throw new Error("AI_MODEL_ID is not set");
-  }
-  return id;
-}

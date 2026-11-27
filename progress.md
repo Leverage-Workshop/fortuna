@@ -6,7 +6,7 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 ## Current State
 
 **Last Updated:** 2026-11-27
-**Active Feature:** none. feat-002 (Brexit fixture + run report) is done; next is feat-003.
+**Active Feature:** feat-003 (eve + scenario parser), in progress on branch `feat/eve-scenario-parser`.
 
 ### What's Done
 
@@ -82,6 +82,21 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
+
+### 2026-11-27: feat-003 eve setup and scenario parser (in progress)
+
+- Built: eve 1.5.0 (exact pin); `agent/` orchestrator (`defaultTools: false`, `tool: false`), `scenario_parser`
+  subagent (no tools), `parse_scenario` workflow tool (creates scenario + run, calls the parser with a Zod
+  `outputSchema`, checks cross-field rules in code with one correction round, stores actors/decision points/options
+  and the agent output), `record-usage` hook (writes delegated tokens/cost per run), route auth `[vercelOidc(),
+  localDev()]`. Models per role in `src/lib/ai/models.ts` (replaces `AI_MODEL_ID`). Contaminated = as-of before
+  today (UTC); future as-of dates are refused. `withEve` in `next.config.ts`; `init.sh` runs `agent:check` and
+  `agent:build`.
+- Verified: full gate with DB passed (70 tests incl. 23 DB integration). `eve dev` starts; a model call fails only
+  for lack of a local Gateway credential.
+- Left: (1) live parse with a credential (`AI_GATEWAY_API_KEY` in `.env.local` or `/login` in `npm run agent`),
+  confirming the usage hook fills tokens/cost; (2) PR + Vercel preview check that the `eve` service builds;
+  (3) owner review of the model choices in `src/lib/ai/models.ts`; (4) Agent Runs needs a trace sampling rule.
 
 ### 2026-11-27: feat-002 Brexit fixture and run report
 

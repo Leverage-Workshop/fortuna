@@ -13,7 +13,9 @@
       "id": "feat-002",
       "name": "M1: Brexit fixture and run report page",
       "description": "Seed the PRD 'Worked example: Brexit' as a contaminated fixture run, and build the run report page as a view over the database (PRD 'Run report'). Every section is present; unbuilt sections say 'Not built yet (Mn)', built sections with no rows say 'No data for this run'. First UI feature: applies DESIGN.md.",
-      "dependencies": ["feat-001"],
+      "dependencies": [
+        "feat-001"
+      ],
       "status": "done",
       "blocked_on": "",
       "evidence": "Branch feat/brexit-run-report. Fixture seeded to local postgres:17 with npm run db:seed:brexit (re-run is a no-op); DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 51 tests incl. 20 DB integration, build). next start: / 200, /runs/b2e01600-0000-4000-8000-000000000002 200 with 3 built + 9 'Not built yet (Mn)' sections, unknown/malformed run IDs 404; screenshots at 1440px and 375px. Supabase seed pending owner approval (permanent)."
@@ -22,16 +24,20 @@
       "id": "feat-003",
       "name": "M1: eve setup and scenario parser",
       "description": "Install eve (pinned), add the one models file assigning per-role models via AI Gateway, and build the scenario parser subagent: scenario text + as-of date -> Zod-validated actors (with regime type), decision points, options, horizon and resolution question, stored in the database with run trace and cost.",
-      "dependencies": ["feat-001"],
-      "status": "not-started",
+      "dependencies": [
+        "feat-001"
+      ],
+      "status": "in-progress",
       "blocked_on": "",
-      "evidence": ""
+      "evidence": "Branch feat/eve-scenario-parser (not yet a PR). eve 1.5.0 pinned; agent/ orchestrator + scenario_parser subagent + parse_scenario workflow tool + record-usage hook + OIDC/localDev route auth; per-role models in src/lib/ai/models.ts; withEve in next.config.ts. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, drift, agent:check, 70 tests incl. 23 DB integration, next build, eve build). NOT yet verified: a live parse (no local Gateway credential) and the usage hook writing tokens/cost; Vercel preview of the eve service."
     },
     {
       "id": "feat-004",
       "name": "M2: Tool runtime and handoff documents",
       "description": "Tool wrapper that sets the cutoff from the run's as-of date, records every call in tool_calls (args, cutoff, result summary, source URL, retrieval time), and the shared tools read_document, write_document and get_brief. Handoff reads are filtered by the caller's role allowlist in code and by Supabase row-level security via a short-lived signed role token; never the service-role key.",
-      "dependencies": ["feat-003"],
+      "dependencies": [
+        "feat-003"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -40,7 +46,9 @@
       "id": "feat-005",
       "name": "M2: Constraint data tools",
       "description": "The MVP-phase tools for the four constraint lenses in PRD 'Tools and data sources' (political, macro/financial, geopolitical, legal) plus web_search, each returning signals against a baseline with source URL and retrieval time. Confirm the remaining sources' access terms first. Likely split per lens when started.",
-      "dependencies": ["feat-004"],
+      "dependencies": [
+        "feat-004"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -49,7 +57,9 @@
       "id": "feat-006",
       "name": "M2: Constraint agents",
       "description": "Four constraint subagents run in parallel, blind to actor rhetoric and to each other, scoring every option 0-4 with evidence for scores of 2+ (regime-specific political checklist). Scores and evidence are stored; the legal-score rule from the constraint hierarchy is applied. The report's constraint matrix, evidence ledger and handoff document sections fill in.",
-      "dependencies": ["feat-005"],
+      "dependencies": [
+        "feat-005"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -58,7 +68,9 @@
       "id": "feat-007",
       "name": "M3: Actor and consensus agents",
       "description": "One actor subagent per actor (ranked options, preference strength 0-4, date-bounded search) and the consensus agent (basic news and analyst search via search_news / web_search). The report's actor preferences and consensus sections fill in.",
-      "dependencies": ["feat-004"],
+      "dependencies": [
+        "feat-004"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -67,7 +79,10 @@
       "id": "feat-008",
       "name": "M3: Aggregation and judge",
       "description": "Code-side aggregation per PRD 'Aggregation rules' (prune on 4 except legal, baseline weight e^(-k x load) with k=0.5, preferences only within one point of the lowest load), then a judge subagent on a different vendor from the constraint agents that may override with a logged reason, never seeing the market price. Writes immutable forecasts.",
-      "dependencies": ["feat-006", "feat-007"],
+      "dependencies": [
+        "feat-006",
+        "feat-007"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -76,7 +91,9 @@
       "id": "feat-009",
       "name": "M3: Decision tree and streaming run view",
       "description": "Render the pruned decision tree with branch probabilities (pruned options struck through with the binding lens) and the 'From scores to probabilities' section, and stream each agent's progress into the run view with AI Elements.",
-      "dependencies": ["feat-008"],
+      "dependencies": [
+        "feat-008"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -85,7 +102,10 @@
       "id": "feat-010",
       "name": "M4: Scenario intake and parse approval",
       "description": "Scenario intake form (text + as-of date), and an orchestrator approval tool (approval: always()) that pauses the durable run after parsing until the user approves or edits actors, regime types and options. Nothing expensive starts before approval; edits are recorded for the report.",
-      "dependencies": ["feat-003", "feat-009"],
+      "dependencies": [
+        "feat-003",
+        "feat-009"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -94,7 +114,9 @@
       "id": "feat-011",
       "name": "M5: Venue adapters",
       "description": "One venue adapter interface (search contracts, fetch resolution rules, fetch price, fetch price history), implemented read-only for Kalshi and international Polymarket through their public endpoints.",
-      "dependencies": ["feat-001"],
+      "dependencies": [
+        "feat-001"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -103,7 +125,10 @@
       "id": "feat-012",
       "name": "M5: Market mapper and edge",
       "description": "Market mapper subagent scores resolution-rule fit (0-1); below 0.8 the user confirms or rewrites the question. Edge = engine probability minus market mid in points, flagged at |edge| >= 10 (configurable) with a minimum volume; cross-venue spread shown. The report's market comparison section fills in.",
-      "dependencies": ["feat-008", "feat-011"],
+      "dependencies": [
+        "feat-008",
+        "feat-011"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -112,7 +137,9 @@
       "id": "feat-013",
       "name": "M5: Daily market snapshots",
       "description": "A scheduled job that snapshots linked contracts' prices daily into market_snapshots, plus one snapshot at forecast time.",
-      "dependencies": ["feat-012"],
+      "dependencies": [
+        "feat-012"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -121,7 +148,9 @@
       "id": "feat-014",
       "name": "M6: Resolution and Brier scoring",
       "description": "The scheduled job checks linked contracts for resolution and scores every non-contaminated forecast version (Brier, engine vs market, which lens was most wrong). The report's resolution and score section fills in.",
-      "dependencies": ["feat-013"],
+      "dependencies": [
+        "feat-013"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
@@ -130,7 +159,9 @@
       "id": "feat-015",
       "name": "M6: Track record page",
       "description": "Brier score engine vs market, calibration curve, paper P&L on flagged edges, override record and constraint attribution across all scored forecasts.",
-      "dependencies": ["feat-014"],
+      "dependencies": [
+        "feat-014"
+      ],
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""

@@ -11,6 +11,9 @@ export default defineConfig([
     "build/**",
     "coverage/**",
     "next-env.d.ts",
+    // eve build output and dev state.
+    ".eve/**",
+    ".output/**",
     // Vendored agent skill examples, not app code.
     ".claude/**",
     ".agents/**",
