@@ -24,3 +24,7 @@ npm-debug.log*
 
 # local tool logs
 excalidraw.log
+
+# eve build output and local dev state
+/.eve/
+/.output/

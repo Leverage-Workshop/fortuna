@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Standard startup + verification path for Fortuna. Run from the repo root.
-#   ./init.sh          lint, typecheck, schema drift, test, build (the pre-push gate from AGENTS.md)
-#   ./init.sh --quick  same, minus `npm run build`
+#   ./init.sh          lint, typecheck, schema drift, eve agent check, test, build (the pre-push gate
+#                      from AGENTS.md)
+#   ./init.sh --quick  same, minus the builds
 # DB integration tests run only when DATABASE_URL is exported (Vitest does not read .env.local):
 #   npm run db:up && npm run db:migrate
 #   DATABASE_URL=postgresql://fortuna:fortuna@localhost:5433/fortuna ./init.sh
@@ -41,6 +42,9 @@ npm run typecheck
 echo "=== npm run db:drift ==="
 npm run db:drift
 
+echo "=== npm run agent:check ==="
+npm run agent:check
+
 echo "=== npm test ==="
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "(DATABASE_URL not set: DB integration tests will be skipped)"
@@ -50,6 +54,8 @@ npm test
 if [ "$QUICK" = false ]; then
   echo "=== npm run build ==="
   npm run build
+  echo "=== npm run agent:build ==="
+  npm run agent:build
 fi
 
 echo "=== Verification Complete ==="

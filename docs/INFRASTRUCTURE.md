@@ -58,11 +58,18 @@ enforces this").
 
 Health checks: `/api/health/db` and `/api/health/ai` (both return 503 on failure).
 
+**eve agent (feat-003):** `withEve` in `next.config.ts` makes the Vercel build add the agent in
+`agent/` as a second service, `eve`, routed at `/eve/v1/*`; its health check is
+`/eve/v1/health`. It runs on Vercel Workflow, reads the same project env vars as the app
+(`DATABASE_URL`, `DATABASE_CA_CERT`), and reaches AI Gateway through project OIDC. Route auth in
+`agent/channels/eve.ts` accepts only this project's Vercel OIDC tokens (and `eve dev` locally),
+so the public custom domain returns 401 to everyone else. Agent Runs traces need a 100% trace
+sampling rule in the project's Settings → Tracing (not set yet).
+
 Environment variables (server-only, Production + Preview):
 
 - `DATABASE_URL`: Supabase transaction-pooler string (sensitive)
 - `DATABASE_CA_CERT`: Supabase Root 2021 CA PEM (encrypted; public certificate)
-- `AI_MODEL_ID`: unset until feat-003 assigns per-role models
 
 AI Gateway authenticates with Vercel OIDC on deployments, so no `AI_GATEWAY_API_KEY` is
 set in Vercel. For local Gateway calls, set `AI_GATEWAY_API_KEY` in `.env.local` or run
