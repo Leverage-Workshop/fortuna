@@ -27,9 +27,9 @@
       "dependencies": [
         "feat-001"
       ],
-      "status": "in-progress",
+      "status": "done",
       "blocked_on": "",
-      "evidence": "Branch feat/eve-scenario-parser (not yet a PR). eve 1.5.0 pinned; agent/ orchestrator + scenario_parser subagent + parse_scenario workflow tool + record-usage hook + OIDC/localDev route auth; per-role models in src/lib/ai/models.ts; withEve in next.config.ts. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, drift, agent:check, 70 tests incl. 23 DB integration, next build, eve build). NOT yet verified: a live parse (no local Gateway credential) and the usage hook writing tokens/cost; Vercel preview of the eve service."
+      "evidence": "PR #7. DATABASE_URL=...:5433/fortuna ./init.sh passed (72 tests incl. DB integration, next build, eve build). Live through AI Gateway against local Docker Postgres: Brexit question as of 2016-07-01 completed in 11.1 s, contaminated, 4 actors, 3 decision points, usage hook wrote 2,436 in / 2,273 out / $0.001441 to the run; a question dated today completed, not contaminated; a future as-of date refused with no rows; a parse cancelled mid-run ended failed with no partial rows; report page rendered. Vercel preview built the eve service; the workflow flow function carries only a queue/v2beta trigger. Owner still to review the model choices in src/lib/ai/models.ts."
     },
     {
       "id": "feat-004",

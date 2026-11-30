@@ -5,8 +5,8 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 
 ## Current State
 
-**Last Updated:** 2026-11-27
-**Active Feature:** feat-003 (eve + scenario parser), in progress on branch `feat/eve-scenario-parser`.
+**Last Updated:** 2026-11-30
+**Active Feature:** none. M1 is complete (feat-001 to feat-003); feat-004 starts M2.
 
 ### What's Done
 
@@ -21,12 +21,16 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
       applied to Supabase (2026-11-27)
 - [x] feat-002: Brexit fixture (`npm run db:seed:brexit`), run report at `/runs/[runId]` with all twelve
       PRD sections (three built, nine "Not built yet (Mn)"), runs list on `/`, DESIGN.md tokens and fonts
+- [x] feat-003: eve 1.5.0 orchestrator, `scenario_parser` subagent and `parse_scenario` workflow tool; per-role models
+      in `src/lib/ai/models.ts`; parses stored as runs with tokens and cost
 
 ### What's Next
 
 1. Seed the fixture on Supabase once the owner approves (`docs/INFRASTRUCTURE.md` "Fixture data"): it is
    permanent, since forecasts are immutable. Until then production's run list is empty.
-2. feat-003 (eve + scenario parser), the last M1 feature.
+2. Owner reviews the model choices in `src/lib/ai/models.ts`.
+3. Owner adds a 100% trace sampling rule in Vercel (Settings → Tracing) so Agent Runs traces appear.
+4. feat-004, the next unblocked feature.
 
 ## Blockers / Risks
 
@@ -77,13 +81,31 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 - **PR template** at `.github/pull_request_template.md`. Core sections follow common industry guidance:
   summary/why, changes, how to review, test plan, risk/rollback. Migrations, config and screenshots are conditional.
 
+- **Parse runs are retry-safe (feat-003)**: workflow steps retry after a commit whose acknowledgement is lost, so
+  `storeParse` acts only on a running run (row lock) and `failRun` never overwrites a completed one. A thrown or
+  cancelled parse marks the run failed. Later run steps should follow the same rule. Run cost covers role subagents
+  only, not the orchestrator's routing calls.
+- **Workflow flow route**: the local dev world warns that `/.well-known/workflow/v1/flow` is unauthenticated. On Vercel
+  that function has only a queue trigger. Never expose `eve dev` or a self-hosted build publicly.
+
 ## Evidence of Completion
 
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
 
-### 2026-11-27: feat-003 eve setup and scenario parser (in progress)
+### 2026-11-30: feat-003 finished (PR #7)
+
+- A Gateway key is now in `.env.local`, so the parse ran live: Brexit (contaminated), a question dated today (not
+  contaminated), a future as-of date (refused, no rows) and a parse cancelled mid-run (failed, no partial rows). The
+  usage hook wrote tokens and cost; the report page rendered. Evidence in `feature_list.json`.
+- Fixed while finishing: a throw or cancel left the run `running`, and a retried `storeParse` would have duplicated
+  rows. Two DB integration tests cover it.
+- Vercel preview built the `eve` service. The preview's own 401s come from Deployment Protection, so route auth is
+  checked on production after merge. Not verified: a run started on Vercel itself, since no route accepts one yet
+  without project OIDC.
+
+### 2026-11-27: feat-003 eve setup and scenario parser
 
 - Built: eve 1.5.0 (exact pin); `agent/` orchestrator (`defaultTools: false`, `tool: false`), `scenario_parser`
   subagent (no tools), `parse_scenario` workflow tool (creates scenario + run, calls the parser with a Zod
