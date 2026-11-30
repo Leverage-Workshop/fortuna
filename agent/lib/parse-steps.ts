@@ -43,7 +43,7 @@ export async function finishParse(input: ParseRunIds & { parsed: ParsedScenario;
   );
 }
 
-/** Marks the run failed when the parser never produced a valid breakdown. */
+/** Marks the run failed when the parse errored, was cancelled or never passed the checks. */
 export async function abandonParse(input: { runId: string }) {
   "use step";
   await failRun(getDb(), { runId: input.runId, finishedAt: new Date() });

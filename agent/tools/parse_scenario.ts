@@ -25,32 +25,38 @@ export default defineWorkflowTool({
     let message = buildParserBrief(input);
     let problems: string[] = [];
 
-    for (let attempt = 1; attempt <= MAX_PARSE_ATTEMPTS; attempt++) {
-      const response = await parser.send(message, { outputSchema: parsedScenarioSchema, signal: ctx.abortSignal });
-      const result = await response.result();
-      if (result.status !== "completed") {
-        problems = [result.status === "failed" ? result.error.message : "The parser was cancelled."];
-        break;
-      }
+    try {
+      for (let attempt = 1; attempt <= MAX_PARSE_ATTEMPTS; attempt++) {
+        const response = await parser.send(message, { outputSchema: parsedScenarioSchema, signal: ctx.abortSignal });
+        const result = await response.result();
+        if (result.status !== "completed") {
+          problems = [result.status === "failed" ? result.error.message : "The parser was cancelled."];
+          break;
+        }
 
-      const check = checkParse(result.data, input.asOf);
-      if (check.ok) {
-        const { parsed } = check;
-        await finishParse({ scenarioId: begun.scenarioId, runId: begun.runId, parsed, startedAtMs: begun.startedAtMs });
-        return {
-          ok: true,
-          runId: begun.runId,
-          scenarioId: begun.scenarioId,
-          reportPath: reportPath(begun.runId),
-          contaminated: begun.contaminated,
-          actors: parsed.actors.map((a) => `${a.name} (${a.regimeType})`),
-          decisionPoints: parsed.decisionPoints.map((dp) => ({ label: dp.label, options: dp.options })),
-          horizon: parsed.horizon,
-          resolutionQuestion: parsed.resolutionQuestion,
-        };
+        const check = checkParse(result.data, input.asOf);
+        if (check.ok) {
+          const { parsed } = check;
+          await finishParse({ scenarioId: begun.scenarioId, runId: begun.runId, parsed, startedAtMs: begun.startedAtMs });
+          return {
+            ok: true,
+            runId: begun.runId,
+            scenarioId: begun.scenarioId,
+            reportPath: reportPath(begun.runId),
+            contaminated: begun.contaminated,
+            actors: parsed.actors.map((a) => `${a.name} (${a.regimeType})`),
+            decisionPoints: parsed.decisionPoints.map((dp) => ({ label: dp.label, options: dp.options })),
+            horizon: parsed.horizon,
+            resolutionQuestion: parsed.resolutionQuestion,
+          };
+        }
+        problems = check.problems;
+        message = buildCorrection(problems);
       }
-      problems = check.problems;
-      message = buildCorrection(problems);
+    } catch (error) {
+      // A throw (a step out of retries, or a cancelled call) must not leave the run "running".
+      await abandonParse({ runId: begun.runId });
+      throw error;
     }
 
     await abandonParse({ runId: begun.runId });

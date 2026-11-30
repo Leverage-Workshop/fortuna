@@ -129,6 +129,29 @@ describe.skipIf(!process.env.DATABASE_URL)("parse run storage (integration)", ()
     });
   });
 
+  test("a retried store changes nothing once the run has completed", async () => {
+    await inRollback(async () => {
+      const ids = await newRun();
+      const store = () => storeParse(db, { ...ids, parsed, model: "m/m", durationMs: 1, finishedAt });
+      await store();
+      await store();
+      const report = await loadRunReport(db, ids.runId);
+      expect(report!.actors).toHaveLength(2);
+      expect(report!.decisionPoints).toHaveLength(2);
+      expect(report!.agentOutputs).toHaveLength(1);
+    });
+  });
+
+  test("failing a run never overwrites a completed one", async () => {
+    await inRollback(async () => {
+      const ids = await newRun();
+      await storeParse(db, { ...ids, parsed, model: "m/m", durationMs: 1, finishedAt });
+      await failRun(db, { runId: ids.runId, finishedAt: new Date("2026-11-27T13:00:00Z") });
+      const report = await loadRunReport(db, ids.runId);
+      expect(report!.run.status).toBe("completed");
+    });
+  });
+
   test("a failed parse leaves a failed run with no breakdown", async () => {
     await inRollback(async () => {
       const ids = await newRun();

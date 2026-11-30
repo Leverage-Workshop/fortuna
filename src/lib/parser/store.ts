@@ -34,12 +34,17 @@ export async function createParseRun(
  * Stores a checked parse: horizon and resolution question on the scenario, the actors,
  * decision points (with actor IDs resolved from names) and options, the parser's agent output,
  * and marks the run completed. Token usage and cost arrive later via `recordAgentUsage`.
+ * Does nothing unless the run is still running: a workflow step can retry after its commit.
  */
 export async function storeParse(
   db: AppDb,
   input: ParseRunIds & { parsed: ParsedScenario; model: string; durationMs: number; finishedAt: Date },
 ): Promise<void> {
   const { scenarioId, runId, parsed } = input;
+
+  // Locks the run so a concurrent retry waits, then sees it completed.
+  const [run] = await db.select({ status: schema.runs.status }).from(schema.runs).where(eq(schema.runs.id, runId)).for("update");
+  if (run?.status !== "running") return;
 
   await db
     .update(schema.scenarios)
@@ -84,12 +89,12 @@ export async function storeParse(
     .where(eq(schema.runs.id, runId));
 }
 
-/** Marks a run failed, e.g. when the parser's output never passed the checks. */
+/** Marks a running run failed, e.g. when the parser's output never passed the checks. */
 export async function failRun(db: AppDb, input: { runId: string; finishedAt: Date }): Promise<void> {
   await db
     .update(schema.runs)
     .set({ status: "failed", finishedAt: input.finishedAt })
-    .where(eq(schema.runs.id, input.runId));
+    .where(and(eq(schema.runs.id, input.runId), eq(schema.runs.status, "running")));
 }
 
 export type AgentUsage = { inputTokens: number; outputTokens: number; costUsd?: number };
