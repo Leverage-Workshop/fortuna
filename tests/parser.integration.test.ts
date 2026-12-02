@@ -1,5 +1,6 @@
 // Runs only when DATABASE_URL is set, against a database migrated with `npm run db:migrate`.
 // Each test runs inside a transaction that is rolled back, so it leaves no rows behind.
+import { eq } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -160,6 +161,29 @@ describe.skipIf(!process.env.DATABASE_URL)("parse run storage (integration)", ()
       expect(report!.run).toMatchObject({ status: "failed" });
       expect(report!.actors).toEqual([]);
       expect(report!.agentOutputs).toEqual([]);
+    });
+  });
+  test("a retried run start for the same eve call returns the first run", async () => {
+    await inRollback(async () => {
+      const start = () =>
+        createParseRun(db, {
+          scenario: "Will the UK leave the EU by 2020?",
+          asOf: "2016-07-01",
+          contaminated: true,
+          eveSessionId: "sess_retry",
+          eveCallId: "call_retry",
+          startedAt,
+        });
+      const first = await start();
+      expect(await start()).toEqual(first);
+      expect(await db.$count(schema.runs, eq(schema.runs.eveSessionId, "sess_retry"))).toBe(1);
+      expect(await db.$count(schema.scenarios, eq(schema.scenarios.id, first.scenarioId))).toBe(1);
+      const links = await db.select().from(schema.runEveCalls).where(eq(schema.runEveCalls.runId, first.runId));
+      expect(links).toMatchObject([{ eveSessionId: "sess_retry", eveCallId: "call_retry" }]);
+
+      // Once the run has ended, a late retry is refused rather than handed the old run.
+      await failRun(db, { runId: first.runId, finishedAt });
+      await expect(start()).rejects.toThrow(/already failed/);
     });
   });
 });

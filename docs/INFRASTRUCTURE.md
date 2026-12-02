@@ -39,11 +39,18 @@ migrations before merging it if its code depends on them.
 walkthrough as one contaminated run with fixed IDs (report at `/runs/b2e01600-0000-4000-8000-000000000002`).
 It is idempotent, but permanent: forecasts are immutable and their run can't be deleted.
 
-**Row-level security:** every table has RLS enabled with no policies, so Supabase's `anon` and
-`authenticated` API roles can read nothing; the app connects as the table owner, which bypasses
-it. feat-004 adds the handoff-document policy: agent tools reach `handoff_documents` with a
-short-lived token carrying the caller's `agent_role`, never the service-role key (PRD "How eve
-enforces this").
+**Row-level security:** every table has RLS enabled. Supabase's `anon` and `authenticated` API
+roles have no policies, so they read nothing; the app connects as `postgres`, which owns the
+tables and has `BYPASSRLS`. Agent tools (feat-004) never read `handoff_documents` that way, and
+never with the service-role key: `withAgentAccess` (`src/lib/tools/agent-access.ts`) opens a
+transaction, sets `fortuna.agent_token` to a 5-minute HMAC token naming the run and the caller's
+`agent_role`, and runs `SET LOCAL ROLE fortuna_agent`. The policies from migration
+`0004_agent_access` then return only that run's documents whose author role is on the caller's
+allowlist, and accept only inserts authored as the caller. Without a valid token the role sees
+nothing. The signing key and the allowlist live in the `fortuna_private` schema, which the Data
+API doesn't expose and `fortuna_agent` can't read; the migration generates the key, so there is
+no env var to set. This is defense in depth against bugs in tool code, not a sandbox: code in the
+same process could `RESET ROLE`.
 
 **Auth (feat-016):** Supabase Auth signs users in to `/settings` with email and password,
 through `@supabase/ssr` (cookies, refreshed by `src/proxy.ts`). It is used for Auth only; data
@@ -109,3 +116,6 @@ Keep the record unproxied so Vercel can issue and renew the TLS certificate. The
 - [x] `fortuna.leverageworkshop.com` added to Vercel and CNAME'd in Cloudflare; TLS issued
 - [ ] feat-016: migration `0002_model_settings` applied to Supabase; `SUPABASE_URL` and
       `SUPABASE_PUBLISHABLE_KEY` in Vercel; sign-ups off and the owner's account created
+- [ ] feat-004: migrations `0003_agent_access_tables` and `0004_agent_access` applied to Supabase
+      (after `0002`); they create the `fortuna_agent` role and grant it to `postgres`, and add the
+      `run_eve_calls` table that `parse_scenario` now writes

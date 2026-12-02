@@ -18,7 +18,9 @@ export default defineWorkflowTool({
   }),
   async execute(input, ctx): Promise<ParseToolResult> {
     "use workflow";
-    const begun = await beginParse({ ...input, eveSessionId: ctx.session.id });
+    // The session and call IDs let role subagents opened by this call find the run (their
+    // `ctx.session.parent`), so their tools never take a run ID from the model.
+    const begun = await beginParse({ ...input, eveSessionId: ctx.session.id, eveCallId: ctx.callId });
     if (!begun.ok) return { ok: false, error: begun.error };
 
     const parser = ctx.agent("scenario_parser", { model: begun.parserModel });

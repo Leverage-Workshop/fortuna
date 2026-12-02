@@ -20,6 +20,7 @@ export async function beginParse(input: {
   scenario: string;
   asOf: string;
   eveSessionId: string;
+  eveCallId: string;
 }): Promise<BegunParse> {
   "use step";
   const now = new Date();

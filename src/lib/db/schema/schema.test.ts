@@ -18,16 +18,19 @@ const PRD_TABLES = [
   "tool_calls",
 ];
 
-// App tables outside the PRD's data model (model settings, feat-016).
+// App tables outside the PRD's data model: model settings (feat-016), and for the tool runtime
+// (feat-004) the run/eve-call link plus, in the fortuna_private schema, the agent access tables
+// behind the handoff-document policies.
 const SETTINGS_TABLES = ["model_presets", "model_settings"];
+const AGENT_ACCESS_TABLES = ["agent_token_keys", "handoff_read_allowlist", "run_eve_calls"];
 
 const tables = Object.values(schema as Record<string, unknown>)
   .filter((value): value is PgTable => value instanceof PgTable)
   .map((table) => getTableConfig(table));
 
 describe("schema", () => {
-  test("defines exactly the PRD's twelve tables plus the settings tables", () => {
-    expect(tables.map((t) => t.name).sort()).toEqual([...PRD_TABLES, ...SETTINGS_TABLES].sort());
+  test("defines exactly the PRD's twelve tables plus the settings and agent access tables", () => {
+    expect(tables.map((t) => t.name).sort()).toEqual([...PRD_TABLES, ...SETTINGS_TABLES, ...AGENT_ACCESS_TABLES].sort());
   });
 
   test("enables row-level security on every table", () => {

@@ -5,15 +5,40 @@ import { and, eq, sql } from "drizzle-orm";
 import * as schema from "../db/schema/index.ts";
 import type { AppDb } from "../db/types.ts";
 import type { AgentRole } from "../ai/models.ts";
+import { linkRunCall } from "../tools/run-context.ts";
 import type { ParsedScenario } from "./schema.ts";
 
 export type ParseRunIds = { scenarioId: string; runId: string };
 
-/** Creates the scenario and a running run for it, before the parser is called. */
+/**
+ * Creates the scenario and a running run for it, before the parser is called, and links the run
+ * to the eve call driving it. A second call for the same eve call (a retried workflow step)
+ * returns the first run if it is still running, and throws if it has ended.
+ */
 export async function createParseRun(
   db: AppDb,
-  input: { scenario: string; asOf: string; contaminated: boolean; eveSessionId: string; startedAt: Date },
+  input: {
+    scenario: string;
+    asOf: string;
+    contaminated: boolean;
+    eveSessionId: string;
+    /** The workflow tool call driving the run; role subagents find the run through it. */
+    eveCallId?: string;
+    startedAt: Date;
+  },
 ): Promise<ParseRunIds> {
+  // A retried workflow step finds the run its first attempt committed.
+  if (input.eveCallId) {
+    const [existing] = await db
+      .select({ scenarioId: schema.runs.scenarioId, runId: schema.runs.id, status: schema.runs.status })
+      .from(schema.runEveCalls)
+      .innerJoin(schema.runs, eq(schema.runs.id, schema.runEveCalls.runId))
+      .where(and(eq(schema.runEveCalls.eveSessionId, input.eveSessionId), eq(schema.runEveCalls.eveCallId, input.eveCallId)));
+    if (existing) {
+      if (existing.status !== "running") throw new Error(`Run ${existing.runId} for this call has already ${existing.status}.`);
+      return { scenarioId: existing.scenarioId, runId: existing.runId };
+    }
+  }
   const [scenario] = await db
     .insert(schema.scenarios)
     .values({ text: input.scenario.trim(), asOf: input.asOf, contaminated: input.contaminated })
@@ -27,6 +52,9 @@ export async function createParseRun(
       startedAt: input.startedAt,
     })
     .returning({ id: schema.runs.id });
+  if (input.eveCallId) {
+    await linkRunCall(db, { runId: run!.id, eveSessionId: input.eveSessionId, eveCallId: input.eveCallId });
+  }
   return { scenarioId: scenario!.id, runId: run!.id };
 }
 

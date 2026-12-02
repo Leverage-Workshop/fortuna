@@ -5,9 +5,9 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 
 ## Current State
 
-**Last Updated:** 2026-12-01
-**Active Feature:** feat-016 (model settings, presets, sign-in): built and merged; production setup by the owner
-pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 starts M2.
+**Last Updated:** 2026-12-02
+**Active Feature:** feat-004 (tool runtime and handoff documents): built and verified locally; Supabase migrations
+pending (see What's Next). feat-016 is also waiting on owner setup. M1 is complete (feat-001 to feat-003).
 
 ### What's Done
 
@@ -26,9 +26,15 @@ pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 start
       in `src/lib/ai/models.ts`; parses stored as runs with tokens and cost
 - [x] feat-016 (code): `/settings` assigns the model per role (shared live row, pinned per run), per-user presets,
       Supabase Auth email + password sign-in; defaults now OpenAI GPT-6.x with the judge on Anthropic
+- [x] feat-004 (code): tool runtime (`src/lib/tools`, eve wrapper `agent/lib/run-tools.ts`) with run lookup,
+      as-of cutoff and the `tool_calls` ledger; `read_document`, `write_document`, `get_brief`; handoff isolation
+      by role allowlist in code and by RLS (`fortuna_agent` role + signed token, migrations 0003/0004)
 
 ### What's Next
 
+0. feat-004 on Supabase: apply migrations `0003_agent_access_tables` and `0004_agent_access` (after `0002`) with
+   `node --env-file=.env.supabase scripts/migrate.ts`, then mark feat-004 done. Until then a parse on production
+   fails, because `parse_scenario` writes `run_eve_calls`; nothing on production starts runs yet.
 0. feat-016 production setup (owner): apply migration `0002_model_settings` to Supabase; add `SUPABASE_URL` and
    `SUPABASE_PUBLISHABLE_KEY` to Vercel (Production + Preview; values in `docs/INFRASTRUCTURE.md`); in Supabase
    Auth turn sign-ups off and create your account (Auto Confirm). Then sign in on production, save settings and a
@@ -37,7 +43,9 @@ pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 start
    permanent, since forecasts are immutable. Until then production's run list is empty.
 2. Owner reviews the default models (now on /settings; defaults in `src/lib/ai/models.ts`).
 3. Owner adds a 100% trace sampling rule in Vercel (Settings → Tracing) so Agent Runs traces appear.
-4. feat-004, the next unblocked feature.
+4. Next unblocked features: feat-005 (constraint data tools, needs source terms checked first), feat-007
+   (actor and consensus agents) or feat-011 (venue adapters). Role subagents attach the shared tools with one
+   file each, e.g. `export default readDocumentTool("judge")` in `agent/subagents/judge/tools/read_document.ts`.
 5. Before feat-005 (owner): get the keys and make the decisions in `docs/DATA-SOURCES.md`; start the long-lead
    requests (ACLED account, UCDP token, optional ElectionGuide credentials) now.
 
@@ -111,11 +119,51 @@ pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 start
 - **Default models (2026-12-01)**: OpenAI GPT-6.1 Terra for the cheap roles (orchestrator, parser, mapper), GPT-6.2
   Sol for actors, constraints and consensus, Anthropic Claude Sonnet 5.5 for the judge (PRD vendor rule).
 
+- **Tool runtime (feat-004)**: a role subagent's tool finds its run through `ctx.session.parent`, the workflow
+  call that opened it. Every workflow call that runs a stage of a run must `linkRunCall` it (table
+  `run_eve_calls`; the parse does so in `createParseRun`) before opening role subagents. The role is fixed in its
+  tool file, and
+  the cutoff is the end of the as-of day (UTC) or the call time if earlier. The model supplies none of these, and
+  `defineRunTool` rejects inputs named `cutoff` / `as_of`. Tools act only on a `running` run, so later pipeline
+  stages must keep the run running while role agents work (today `storeParse` completes it). Every call, failed
+  ones included, is a `tool_calls` row, written before the tool runs and completed after; its ID goes back to the
+  model so scores can cite it. A tool whose input is content records a stand-in (`write_document`: `{ chars }`).
+  Dated tools that take a date range must clamp it to `ctx.cutoff` themselves (the input check only catches
+  `cutoff` / `as_of`).
+- **Handoff isolation (feat-004)**: allowlist in `src/lib/tools/allowlist.ts`, seeded into
+  `fortuna_private.handoff_read_allowlist` (a DB test checks they match; a change needs a migration). Every role reads
+  its own role; constraint lenses and consensus read nothing else (not even parser dossiers, which could carry the
+  profiles `get_brief` withholds); actors also read the parser; the judge reads all but the market mapper; the
+  mapper reads the parser and judge. RLS via `SET LOCAL ROLE fortuna_agent` + a 5-minute HMAC token, signed once
+  the transaction has a connection and checked by `fortuna_private.agent_claims()` up front (a rejected token is
+  its own error, not "no document"); key generated by the migration (no env var). Defense in depth against tool
+  bugs, not a process sandbox. Agents can't update or delete documents. `get_brief` hides the scenario text and
+  actor profiles from constraint roles.
+
 ## Evidence of Completion
 
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
+
+### 2026-12-02: feat-004 tool runtime and handoff documents
+
+- Built: migrations `0003_agent_access_tables` (`fortuna_private` schema, allowlist and key tables,
+  `run_eve_calls`) and `0004_agent_access` (custom: pgcrypto, `fortuna_agent` role granted to
+  the login role, token-checking functions, policies on `handoff_documents`); `src/lib/tools` (token, agent-role
+  transaction, run context and cutoff, `runTool` ledger, handoff and brief tools); `agent/lib/run-tools.ts`
+  factories; `parse_scenario` links its call to the run; `createParseRun` returns the existing run on a step retry
+  and refuses one that has ended. A code review (medium) found 5 important issues and 5 nits; all fixed except
+  date-range clamping, which is documented for feat-005.
+- Verified: `DATABASE_URL=…:5433/fortuna ./init.sh` (lint, typecheck, drift, 132 tests, next + eve build). Same
+  migrations and full test suite on a scratch `postgres:17` whose app role is a non-superuser with CREATEROLE +
+  BYPASSRLS and empty `createrole_self_grant`, as on Supabase (checked read-only via the Supabase MCP). Live in
+  `eve dev`: a temporary probe subagent (role `political_constraint`, removed afterwards) opened by a workflow tool
+  (linked as a second stage of the run) called `get_brief`, `write_document`, `read_document` on its own dossier,
+  then an actor dossier: the first three succeeded and the last was refused; all four landed in `tool_calls` with
+  the right role, and the write recorded `{"chars": 63}` rather than the text.
+- Not done: Supabase migrations (owner step), report sections for the evidence ledger and handoff documents
+  (feat-006).
 
 ### 2026-12-02: feat-005 access review
 

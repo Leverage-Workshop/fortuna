@@ -40,6 +40,27 @@ export const runs = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * The eve workflow tool calls that drive a run, one row per call (the parse, and later stages).
+ * A role subagent opened by such a call sees it as its session's parent call, which is how its
+ * tools find the run without the model naming it (src/lib/tools/run-context.ts).
+ */
+export const runEveCalls = pgTable(
+  "run_eve_calls",
+  {
+    eveSessionId: text("eve_session_id").notNull(),
+    eveCallId: text("eve_call_id").notNull(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "run_eve_calls_pkey", columns: [t.eveSessionId, t.eveCallId] }),
+    index("run_eve_calls_run_id_idx").on(t.runId),
+  ],
+).enableRLS();
+
 /** Raw structured output per agent, plus the usage the run-trace section reports. */
 export const agentOutputs = pgTable(
   "agent_outputs",
@@ -81,8 +102,10 @@ export const toolCalls = pgTable(
 ).enableRLS();
 
 /**
- * Dossiers passed between agents by ID. RLS is on with no policies yet, so only the owner role
- * can read them; feat-004 adds the per-role allowlist policy.
+ * Dossiers passed between agents by ID. Agent tools read and write them as the `fortuna_agent`
+ * role with a signed token naming the run and the caller's agent role; policies in migration
+ * 0004_agent_access return only rows of that run whose author role is on the caller's allowlist
+ * (`fortuna_private.handoff_read_allowlist`) and accept only inserts authored as the caller.
  */
 export const handoffDocuments = pgTable(
   "handoff_documents",

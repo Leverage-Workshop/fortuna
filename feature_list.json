@@ -38,9 +38,9 @@
       "dependencies": [
         "feat-003"
       ],
-      "status": "not-started",
+      "status": "in-progress",
       "blocked_on": "",
-      "evidence": ""
+      "evidence": "Branch feat/tool-runtime. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 132 tests incl. tools/handoff DB integration: allowlist table == code, run lookup via run_eve_calls incl. a second-stage call, cutoff and ledger rows, RLS alone limiting reads to the token's run and allowlist, missing/forged/expired/tampered tokens see nothing, agents can't insert as another role or run, update, delete, or read the key; next build, eve build). Same migrations + suite on a scratch postgres:17 whose app role is a non-superuser with CREATEROLE + BYPASSRLS like Supabase's postgres. Live eve dev: temporary political_constraint probe subagent opened by a workflow call ran get_brief, write_document, read_document (own dossier) and was refused an actor dossier; all four in tool_calls with the right role. Pending: migrations 0003/0004 on Supabase."
     },
     {
       "id": "feat-005",
@@ -173,8 +173,8 @@
       "dependencies": [
         "feat-003"
       ],
-      "status": "in-progress",
-      "blocked_on": "",
+      "status": "blocked",
+      "blocked_on": "Owner production setup: apply migration 0002_model_settings to Supabase, add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to Vercel, turn sign-ups off, create the account, then check /settings signed in on production.",
       "evidence": "PR #8, branch feat/model-settings. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 105 tests incl. settings/preset DB integration, next build, eve build). Live eve dev parse with saved settings openai/gpt-6-luna: orchestrator and scenario_parser ran on it (eve trace), agent_outputs.model recorded it. next start: /settings signed out and with a forged auth cookie -> 307 /login?next=/settings; unsafe ?next= falls back; wrong password -> 'Email or password is incorrect.' at 1440/375 px. Pending owner: migration 0002 on Supabase, SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY in Vercel, sign-ups off, account created, signed-in check on production."
     }
   ]
