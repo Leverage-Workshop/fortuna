@@ -175,7 +175,7 @@
       ],
       "status": "in-progress",
       "blocked_on": "",
-      "evidence": "Branch feat/model-settings. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 105 tests incl. settings/preset DB integration, next build, eve build). Live eve dev parse with saved settings openai/gpt-6-luna: orchestrator and scenario_parser ran on it (eve trace), agent_outputs.model recorded it. next start: /settings signed out and with a forged auth cookie -> 307 /login?next=/settings; unsafe ?next= falls back; wrong password -> 'Email or password is incorrect.' at 1440/375 px. Pending owner: migration 0002 on Supabase, SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY in Vercel, sign-ups off, account created, signed-in check on production."
+      "evidence": "PR #8, branch feat/model-settings. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 105 tests incl. settings/preset DB integration, next build, eve build). Live eve dev parse with saved settings openai/gpt-6-luna: orchestrator and scenario_parser ran on it (eve trace), agent_outputs.model recorded it. next start: /settings signed out and with a forged auth cookie -> 307 /login?next=/settings; unsafe ?next= falls back; wrong password -> 'Email or password is incorrect.' at 1440/375 px. Pending owner: migration 0002 on Supabase, SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY in Vercel, sign-ups off, account created, signed-in check on production."
     }
   ]
 }
