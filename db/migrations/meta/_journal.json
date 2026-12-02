@@ -15,6 +15,13 @@
       "when": 1795742759704,
       "tag": "0001_forecasts_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796181567984,
+      "tag": "0002_model_settings",
+      "breakpoints": true
     }
   ]
 }

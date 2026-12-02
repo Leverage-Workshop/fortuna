@@ -9,9 +9,12 @@ export function SiteHeader() {
         <Link href="/" className="font-display text-[24px] leading-none tracking-[0.01em] uppercase">
           Fortuna
         </Link>
-        <nav aria-label="Main" className="flex h-full items-stretch">
+        <nav aria-label="Main" className="flex h-full items-stretch gap-6">
           <NavLink href="/" matches={["/", "/runs"]}>
             Runs
+          </NavLink>
+          <NavLink href="/settings" matches={["/settings", "/login"]}>
+            Settings
           </NavLink>
         </nav>
       </div>

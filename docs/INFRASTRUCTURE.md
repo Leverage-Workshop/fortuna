@@ -45,6 +45,18 @@ it. feat-004 adds the handoff-document policy: agent tools reach `handoff_docume
 short-lived token carrying the caller's `agent_role`, never the service-role key (PRD "How eve
 enforces this").
 
+**Auth (feat-016):** Supabase Auth signs users in to `/settings` with email and password,
+through `@supabase/ssr` (cookies, refreshed by `src/proxy.ts`). It is used for Auth only; data
+still goes through Drizzle as the table owner, and every preset query filters on the session's
+user ID. Accounts are invite only:
+
+- Authentication → Sign In / Providers: turn **Allow new users to sign up** off; keep Email on.
+- Authentication → Users → Add user → **Create new user** with an email and password, and
+  **Auto Confirm User** ticked (no email round trip needed).
+
+Local development signs in against this same project; user IDs are stored as plain UUIDs with no
+foreign key to `auth.users`, so local Docker Postgres runs the same migrations.
+
 ## Hosting: Vercel
 
 | | |
@@ -70,6 +82,8 @@ Environment variables (server-only, Production + Preview):
 
 - `DATABASE_URL`: Supabase transaction-pooler string (sensitive)
 - `DATABASE_CA_CERT`: Supabase Root 2021 CA PEM (encrypted; public certificate)
+- `SUPABASE_URL`: `https://fgmvtpflzhngzwbliyqf.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY`: the project's `sb_publishable_…` key (public by design)
 
 AI Gateway authenticates with Vercel OIDC on deployments, so no `AI_GATEWAY_API_KEY` is
 set in Vercel. For local Gateway calls, set `AI_GATEWAY_API_KEY` in `.env.local` or run
@@ -93,3 +107,5 @@ Keep the record unproxied so Vercel can issue and renew the TLS certificate. The
 - [x] `DATABASE_URL` and `DATABASE_CA_CERT` set in Vercel (Production + Preview); `/api/health/db` → 200 (2026-11-26)
 - [x] AI Gateway reachable from Vercel via OIDC (`/api/health/ai` → 200)
 - [x] `fortuna.leverageworkshop.com` added to Vercel and CNAME'd in Cloudflare; TLS issued
+- [ ] feat-016: migration `0002_model_settings` applied to Supabase; `SUPABASE_URL` and
+      `SUPABASE_PUBLISHABLE_KEY` in Vercel; sign-ups off and the owner's account created

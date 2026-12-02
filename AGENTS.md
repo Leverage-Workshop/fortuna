@@ -82,10 +82,16 @@ leave the PR open, record the blocker in `progress.md`, and tell the user.
   enables row-level security. Parameterize every query; migrations are never edited after merge.
 - Agent tools never use the Supabase service-role key: it bypasses the row-level security that
   isolates handoff documents by agent role (PRD "How eve enforces this").
+- Sign-in is Supabase Auth (email + password, invite only) through `@supabase/ssr`, used for Auth
+  only; data still goes through Drizzle. Check the session with `getSessionUser()` inside every
+  Server Action and protected page (the proxy redirect is not a security boundary), and take user
+  IDs from the session, never from the request.
 - Secrets live in env vars only. Never use `NEXT_PUBLIC_` for DB or AI credentials.
-- AI: models go through AI Gateway, assigned per role in one models file (PRD "Agent
-  architecture"). No default model yet. Agents return Zod-validated structured output; baseline
-  probabilities are computed in code from constraint scores, never by a model.
+- AI: models go through AI Gateway, assigned per role on `/settings` (stored in `model_settings`);
+  `src/lib/ai/models.ts` holds the defaults and the validation rules (PRD "Agent architecture").
+  A run reads the settings when it starts and pins them for its duration. Agents return
+  Zod-validated structured output; baseline probabilities are computed in code from constraint
+  scores, never by a model.
 - Date-bearing tools take a cutoff set by the wrapper from the run's as-of date; the model never
   chooses it.
 - UI follows `DESIGN.md`: dark only, its tokens, type roles (mono = data, serif = model prose)
