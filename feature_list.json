@@ -165,6 +165,17 @@
       "status": "not-started",
       "blocked_on": "",
       "evidence": ""
+    },
+    {
+      "id": "feat-016",
+      "name": "Model settings page, presets and sign-in",
+      "description": "Approved by the product owner 2026-12-01. Models per agent role (plus the orchestrator) are chosen on /settings instead of in code: one shared live assignment in model_settings, read by each run when it starts and pinned for the run, plus named presets per user in model_presets (gekko's preset pattern). Saving validates Gateway IDs, the PRD's judge-vendor rule and the live AI Gateway catalog. Supabase Auth email + password sign-in (invite only, sign-ups off) protects /settings; each user sees only their own presets. Defaults move to the OpenAI GPT-6.x line (6.1 Terra cheap, 6.2 Sol strong); the judge stays on Anthropic (Sonnet 5.5) for the vendor rule.",
+      "dependencies": [
+        "feat-003"
+      ],
+      "status": "in-progress",
+      "blocked_on": "",
+      "evidence": "PR #8, branch feat/model-settings. DATABASE_URL=...:5433/fortuna ./init.sh passed (lint, typecheck, db:drift, 105 tests incl. settings/preset DB integration, next build, eve build). Live eve dev parse with saved settings openai/gpt-6-luna: orchestrator and scenario_parser ran on it (eve trace), agent_outputs.model recorded it. next start: /settings signed out and with a forged auth cookie -> 307 /login?next=/settings; unsafe ?next= falls back; wrong password -> 'Email or password is incorrect.' at 1440/375 px. Pending owner: migration 0002 on Supabase, SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY in Vercel, sign-ups off, account created, signed-in check on production."
     }
   ]
 }

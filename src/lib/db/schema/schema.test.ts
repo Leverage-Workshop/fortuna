@@ -18,13 +18,16 @@ const PRD_TABLES = [
   "tool_calls",
 ];
 
+// App tables outside the PRD's data model (model settings, feat-016).
+const SETTINGS_TABLES = ["model_presets", "model_settings"];
+
 const tables = Object.values(schema as Record<string, unknown>)
   .filter((value): value is PgTable => value instanceof PgTable)
   .map((table) => getTableConfig(table));
 
 describe("schema", () => {
-  test("defines exactly the PRD's twelve tables", () => {
-    expect(tables.map((t) => t.name).sort()).toEqual(PRD_TABLES);
+  test("defines exactly the PRD's twelve tables plus the settings tables", () => {
+    expect(tables.map((t) => t.name).sort()).toEqual([...PRD_TABLES, ...SETTINGS_TABLES].sort());
   });
 
   test("enables row-level security on every table", () => {

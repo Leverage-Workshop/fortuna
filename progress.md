@@ -5,8 +5,9 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 
 ## Current State
 
-**Last Updated:** 2026-11-30
-**Active Feature:** none. M1 is complete (feat-001 to feat-003); feat-004 starts M2.
+**Last Updated:** 2026-12-01
+**Active Feature:** feat-016 (model settings, presets, sign-in): built and merged; production setup by the owner
+pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 starts M2.
 
 ### What's Done
 
@@ -23,12 +24,18 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
       PRD sections (three built, nine "Not built yet (Mn)"), runs list on `/`, DESIGN.md tokens and fonts
 - [x] feat-003: eve 1.5.0 orchestrator, `scenario_parser` subagent and `parse_scenario` workflow tool; per-role models
       in `src/lib/ai/models.ts`; parses stored as runs with tokens and cost
+- [x] feat-016 (code): `/settings` assigns the model per role (shared live row, pinned per run), per-user presets,
+      Supabase Auth email + password sign-in; defaults now OpenAI GPT-6.x with the judge on Anthropic
 
 ### What's Next
 
+0. feat-016 production setup (owner): apply migration `0002_model_settings` to Supabase; add `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY` to Vercel (Production + Preview; values in `docs/INFRASTRUCTURE.md`); in Supabase
+   Auth turn sign-ups off and create your account (Auto Confirm). Then sign in on production, save settings and a
+   preset, and mark feat-016 done. Until the migration runs, runs use the code defaults and /settings says so.
 1. Seed the fixture on Supabase once the owner approves (`docs/INFRASTRUCTURE.md` "Fixture data"): it is
    permanent, since forecasts are immutable. Until then production's run list is empty.
-2. Owner reviews the model choices in `src/lib/ai/models.ts`.
+2. Owner reviews the default models (now on /settings; defaults in `src/lib/ai/models.ts`).
 3. Owner adds a 100% trace sampling rule in Vercel (Settings → Tracing) so Agent Runs traces appear.
 4. feat-004, the next unblocked feature.
 
@@ -88,11 +95,41 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 - **Workflow flow route**: the local dev world warns that `/.well-known/workflow/v1/flow` is unauthenticated. On Vercel
   that function has only a queue trigger. Never expose `eve dev` or a self-hosted build publicly.
 
+- **Models live in the database, chosen on /settings (feat-016, owner request 2026-12-01)**: one shared
+  `model_settings` row (id = 1) holds the live assignment as JSON merged over the code defaults, so a new role
+  needs no migration. A run reads it once when it starts: `beginParse` returns the parser model and the workflow
+  opens the subagent with `ctx.agent("scenario_parser", { model })`; the orchestrator's dynamic model is memoized
+  per turn. Later roles should follow the same pinning. Saves are checked against the Gateway catalog, since eve
+  fails a turn on a model its build-time catalog doesn't list.
+- **Supabase Auth for sign-in only (feat-016)**: email + password, invite only. Server-only env names
+  (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), no browser Supabase client; Server Actions and the page each call
+  `getSessionUser()` (`getClaims()`), and preset queries filter on the session's user ID. User IDs carry no FK to
+  `auth.users` so local Docker Postgres runs the same migrations. Presets are per user; the live settings stay
+  shared until runs record who started them (feat-010 adds UI-started runs).
+- **Default models (2026-12-01)**: OpenAI GPT-6.1 Terra for the cheap roles (orchestrator, parser, mapper), GPT-6.2
+  Sol for actors, constraints and consensus, Anthropic Claude Sonnet 5.5 for the judge (PRD vendor rule).
+
 ## Evidence of Completion
 
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
+
+### 2026-12-01: feat-016 model settings, presets and sign-in
+
+- Owner asked for models on a settings page with presets (like gekko), OpenAI 6.x defaults, then Supabase user
+  auth with per-user presets (invite only, email + password).
+- Built: migration `0002_model_settings` (`model_settings`, `model_presets`, RLS on), `/settings` with grouped
+  fields, Gateway autocomplete, preset picker/save/update/delete, `/login`, `src/proxy.ts` session refresh and
+  redirect, Server Actions with session checks and Zod + catalog validation; SETTINGS nav link.
+- Verified: full gate with DB (105 tests incl. settings/preset DB integration). Live parse through `eve dev` with
+  saved settings `openai/gpt-6-luna`: the orchestrator and parser both ran on it (eve trace) and the run recorded
+  it. `next start`: `/settings` signed out → 307 `/login?next=/settings`, forged auth cookie also redirected,
+  `?next=//evil.example` falls back to `/settings`, wrong password shows "Email or password is incorrect."
+  (headless Chromium, 1440 and 375 px, no sideways scroll). Form layout and the judge-vendor error checked in a
+  temporary preview page (signed-in production check waits for the owner's account).
+- Not done here: Vercel env vars (my write was blocked by a permission check), Supabase migration, sign-ups off,
+  account creation; all listed in What's Next.
 
 ### 2026-11-30: feat-003 finished (PR #7)
 

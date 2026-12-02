@@ -21,7 +21,7 @@ export default defineWorkflowTool({
     const begun = await beginParse({ ...input, eveSessionId: ctx.session.id });
     if (!begun.ok) return { ok: false, error: begun.error };
 
-    const parser = ctx.agent("scenario_parser");
+    const parser = ctx.agent("scenario_parser", { model: begun.parserModel });
     let message = buildParserBrief(input);
     let problems: string[] = [];
 
@@ -37,7 +37,13 @@ export default defineWorkflowTool({
         const check = checkParse(result.data, input.asOf);
         if (check.ok) {
           const { parsed } = check;
-          await finishParse({ scenarioId: begun.scenarioId, runId: begun.runId, parsed, startedAtMs: begun.startedAtMs });
+          await finishParse({
+            scenarioId: begun.scenarioId,
+            runId: begun.runId,
+            parsed,
+            startedAtMs: begun.startedAtMs,
+            model: begun.parserModel,
+          });
           return {
             ok: true,
             runId: begun.runId,

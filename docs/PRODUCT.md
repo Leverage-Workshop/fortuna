@@ -39,7 +39,7 @@ The MVP succeeds if it produces an auditable forecast for a live scenario, links
 **Non-goals**
 
 - Automated or real-money trading. Paper positions only.
-- Multi-user SaaS, auth beyond a single owner, or billing.
+- Multi-user SaaS or billing. Sign-in is invite-only (Supabase Auth, email and password) so the owner can demo the app; each account keeps its own model presets, while the live model settings are shared.
 - Backtesting on historical events as proof the system works (see Risks: hindsight contamination).
 - General news summarization or a chat assistant.
 - Faithful reproduction of the book's text. The framework is encoded as an original rubric.
@@ -113,7 +113,7 @@ Nine agent roles, and the key rule is what each one is not allowed to see. Every
 - The judge never sees the market price, so the forecast cannot anchor on it. The mapper compares afterward.
 - Constraint agents cannot read each other's output in the first pass; one optional cross-check round lets each revise once.
 - Every tool whose results carry dates takes a cutoff, and the tool wrapper sets it from the run's as-of date; the model never chooses it. Structured sources filter exactly (FRED vintage data, poll datasets, market price history). Web search filters by publish date and drops undated results, which is best effort only. The models' own knowledge still leaks, so past-event runs stay flagged as contaminated and unscored. In live runs the cutoff is now, so the filter changes nothing.
-- Model choice is per role through AI Gateway: a cheap model for parser and mapper, a stronger one for constraint agents and judge.
+- Model choice is per role through AI Gateway, chosen on the settings page: a cheap model for parser and mapper, a stronger one for constraint agents and judge. Each run reads the settings when it starts and records the model every agent used.
 
 **How eve enforces this** (pattern from Vercel's Foreman template)
 
@@ -122,7 +122,7 @@ Nine agent roles, and the key rule is what each one is not allowed to see. Every
 - The read tool enforces isolation, not just the brief: each role's read tool returns only documents from author roles on its allowlist. Constraint agents cannot fetch actor dossiers, and the judge cannot fetch market data. Supabase row-level security enforces the same rule in the database: the tool wrapper signs a short-lived token carrying the caller's agent\_role, and a policy on handoff\_documents returns only rows whose author\_role is on that role's allowlist. Agent tools never use the service-role key, which bypasses row-level security.
 - Subagents run in task mode: the output schema forces them to finish, so none can pause. The parse approval lives in the orchestrator, as a tool with `approval: always()`.
 - The built-in agent tool is disabled, so the orchestrator can delegate only to the declared roles.
-- One models file assigns every model. The judge uses a different vendor from the constraint agents, so their errors are less correlated.
+- The settings page assigns every model (one models file holds the defaults and the rules). The judge uses a different vendor from the constraint agents, so their errors are less correlated; saving refuses an assignment that breaks this.
 
 ## Tools and data sources
 

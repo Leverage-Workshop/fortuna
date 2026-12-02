@@ -23,6 +23,10 @@ const PRD_TABLES = [
   "tool_calls",
 ];
 
+// App tables outside the PRD's data model (model settings, feat-016).
+const SETTINGS_TABLES = ["model_presets", "model_settings"];
+const ALL_TABLES = [...PRD_TABLES, ...SETTINGS_TABLES].sort();
+
 describe.skipIf(!process.env.DATABASE_URL)("schema (integration)", () => {
   let client: pg.Client;
   let db: NodePgDatabase<typeof schema>;
@@ -115,14 +119,14 @@ describe.skipIf(!process.env.DATABASE_URL)("schema (integration)", () => {
     expect(rows).toHaveLength(journal.entries.length);
   });
 
-  test("creates the twelve tables with row-level security enabled", async () => {
+  test("creates every table with row-level security enabled", async () => {
     const { rows } = await client.query<{ relname: string; relrowsecurity: boolean }>(
       `SELECT relname, relrowsecurity FROM pg_class
         WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname = ANY($1)
         ORDER BY relname`,
-      [PRD_TABLES],
+      [ALL_TABLES],
     );
-    expect(rows.map((r) => r.relname)).toEqual(PRD_TABLES);
+    expect(rows.map((r) => r.relname)).toEqual(ALL_TABLES);
     expect(rows.every((r) => r.relrowsecurity)).toBe(true);
   });
 
