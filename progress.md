@@ -38,6 +38,8 @@ pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 start
 2. Owner reviews the default models (now on /settings; defaults in `src/lib/ai/models.ts`).
 3. Owner adds a 100% trace sampling rule in Vercel (Settings → Tracing) so Agent Runs traces appear.
 4. feat-004, the next unblocked feature.
+5. Before feat-005 (owner): get the keys and make the decisions in `docs/DATA-SOURCES.md`; start the long-lead
+   requests (ACLED account, UCDP token, optional ElectionGuide credentials) now.
 
 ## Blockers / Risks
 
@@ -114,6 +116,14 @@ pending (see What's Next). M1 is complete (feat-001 to feat-003); feat-004 start
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
+
+### 2026-12-02: feat-005 access review
+
+- Owner asked for a review of feat-005 and a list of the keys it needs. Wrote `docs/DATA-SOURCES.md`: a
+  checklist of accounts, keys and proposed env vars per MVP constraint tool, plus `web_search` provider choice.
+- Access terms checked: OpenSanctions API keys no longer cover personal projects (use bulk data + OFAC SDN);
+  UCDP needs an emailed token since Feb 2026; ACLED uses OAuth (email + password); ElectionGuide's API needs
+  requested credentials. The PRD's Access column should be updated when feat-005 starts. No code changed.
 
 ### 2026-12-01: feat-016 model settings, presets and sign-in
 
