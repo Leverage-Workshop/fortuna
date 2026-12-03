@@ -114,8 +114,9 @@ Keep the record unproxied so Vercel can issue and renew the TLS certificate. The
 - [x] `DATABASE_URL` and `DATABASE_CA_CERT` set in Vercel (Production + Preview); `/api/health/db` → 200 (2026-11-26)
 - [x] AI Gateway reachable from Vercel via OIDC (`/api/health/ai` → 200)
 - [x] `fortuna.leverageworkshop.com` added to Vercel and CNAME'd in Cloudflare; TLS issued
-- [ ] feat-016: migration `0002_model_settings` applied to Supabase; `SUPABASE_URL` and
-      `SUPABASE_PUBLISHABLE_KEY` in Vercel; sign-ups off and the owner's account created
-- [ ] feat-004: migrations `0003_agent_access_tables` and `0004_agent_access` applied to Supabase
-      (after `0002`); they create the `fortuna_agent` role and grant it to `postgres`, and add the
-      `run_eve_calls` table that `parse_scenario` now writes
+- [x] feat-016: migration `0002_model_settings` applied to Supabase (seen 2026-12-03)
+- [ ] feat-016: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Vercel; sign-ups off and the owner's
+      account created
+- [x] feat-004: migrations `0003_agent_access_tables` and `0004_agent_access` applied to Supabase
+      (2026-12-03): the `fortuna_agent` role (granted to `postgres` with SET), the `fortuna_private`
+      schema, the handoff policies and `run_eve_calls`
