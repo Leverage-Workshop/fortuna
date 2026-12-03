@@ -5,9 +5,9 @@ Running log for agent sessions. Update **Current State** in place; add a dated e
 
 ## Current State
 
-**Last Updated:** 2026-12-02
-**Active Feature:** feat-004 (tool runtime and handoff documents): built and verified locally; Supabase migrations
-pending (see What's Next). feat-016 is also waiting on owner setup. M1 is complete (feat-001 to feat-003).
+**Last Updated:** 2026-12-03
+**Active Feature:** none. feat-004 (tool runtime and handoff documents) is done, migrations on Supabase included.
+feat-016 is blocked on the owner's remaining production setup. M1 is complete (feat-001 to feat-003).
 
 ### What's Done
 
@@ -32,10 +32,7 @@ pending (see What's Next). feat-016 is also waiting on owner setup. M1 is comple
 
 ### What's Next
 
-0. feat-004 on Supabase: apply migrations `0003_agent_access_tables` and `0004_agent_access` (after `0002`) with
-   `node --env-file=.env.supabase scripts/migrate.ts`, then mark feat-004 done. Until then a parse on production
-   fails, because `parse_scenario` writes `run_eve_calls`; nothing on production starts runs yet.
-0. feat-016 production setup (owner): apply migration `0002_model_settings` to Supabase; add `SUPABASE_URL` and
+0. feat-016 production setup (owner): migration `0002_model_settings` is on Supabase (seen 2026-12-03); add `SUPABASE_URL` and
    `SUPABASE_PUBLISHABLE_KEY` to Vercel (Production + Preview; values in `docs/INFRASTRUCTURE.md`); in Supabase
    Auth turn sign-ups off and create your account (Auto Confirm). Then sign in on production, save settings and a
    preset, and mark feat-016 done. Until the migration runs, runs use the code defaults and /settings says so.
@@ -145,6 +142,19 @@ pending (see What's Next). feat-016 is also waiting on owner setup. M1 is comple
 (Per-feature evidence lives in `feature_list.json`.)
 
 ## History
+
+### 2026-12-03: feat-004 shipped and migrated
+
+- The feat-004 commit `707b8af` reached `origin/main` without a PR: another session in the same checkout merged
+  PR #9 and switched the working tree to `main` mid-session, and `git push -u origin HEAD` then pushed `main`.
+  It had passed the full gate and a code review; its Vercel production deploy was green. Owner chose to keep it.
+  Lesson: check `git branch --show-current` before committing, and push the branch by name.
+- Applied `0003_agent_access_tables` and `0004_agent_access` to Supabase (owner approved; `0002` was already
+  there, hashes matched). Verified read-only via the Supabase MCP: five migrations with matching hashes; the three
+  new tables with RLS on; 32-byte key; 19 allowlist rows; `fortuna_agent` no login, no BYPASSRLS, held by
+  `postgres` with SET (no INHERIT); both policies; only SELECT/INSERT granted; `anon` can't reach
+  `fortuna_private`. A rolled-back transaction through `withAgentAccess` on Supabase ran as `fortuna_agent` with
+  the token accepted (claim `judge`), and returned to `postgres` after.
 
 ### 2026-12-02: feat-004 tool runtime and handoff documents
 
